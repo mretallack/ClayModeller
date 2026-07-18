@@ -7,12 +7,13 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
+import kotlin.io.path.createTempDirectory
 
 class SaveLoadWorkflowTest : FunSpec({
     
     test("complete save and load workflow preserves model data") {
         val context = mockk<Context>()
-        val tempDir = createTempDir()
+        val tempDir = createTempDirectory().toFile()
         every { context.filesDir } returns tempDir
         every { context.getExternalFilesDir(null) } returns null
         

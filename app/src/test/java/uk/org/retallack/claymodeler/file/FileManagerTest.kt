@@ -8,12 +8,13 @@ import io.kotest.matchers.shouldNotBe
 import io.mockk.every
 import io.mockk.mockk
 import java.io.File
+import kotlin.io.path.createTempDirectory
 
 class FileManagerTest : FunSpec({
     
     test("save and load round trip preserves model") {
         val context = mockk<Context>()
-        val tempDir = createTempDir()
+        val tempDir = createTempDirectory().toFile()
         every { context.filesDir } returns tempDir
         every { context.getExternalFilesDir(null) } returns null
         
@@ -37,7 +38,7 @@ class FileManagerTest : FunSpec({
     
     test("save creates file with .clay extension") {
         val context = mockk<Context>()
-        val tempDir = createTempDir()
+        val tempDir = createTempDirectory().toFile()
         every { context.filesDir } returns tempDir
         every { context.getExternalFilesDir(null) } returns null
         
@@ -55,7 +56,7 @@ class FileManagerTest : FunSpec({
     
     test("load throws exception for non-existent file") {
         val context = mockk<Context>()
-        val tempDir = createTempDir()
+        val tempDir = createTempDirectory().toFile()
         every { context.filesDir } returns tempDir
         every { context.getExternalFilesDir(null) } returns null
         
@@ -75,7 +76,7 @@ class FileManagerTest : FunSpec({
     
     test("listFiles returns saved models") {
         val context = mockk<Context>()
-        val tempDir = createTempDir()
+        val tempDir = createTempDirectory().toFile()
         every { context.filesDir } returns tempDir
         every { context.getExternalFilesDir(null) } returns null
         
@@ -97,7 +98,7 @@ class FileManagerTest : FunSpec({
     
     test("delete removes file") {
         val context = mockk<Context>()
-        val tempDir = createTempDir()
+        val tempDir = createTempDirectory().toFile()
         every { context.filesDir } returns tempDir
         every { context.getExternalFilesDir(null) } returns null
         
@@ -116,7 +117,7 @@ class FileManagerTest : FunSpec({
     
     test("atomic write uses temp file") {
         val context = mockk<Context>()
-        val tempDir = createTempDir()
+        val tempDir = createTempDirectory().toFile()
         every { context.filesDir } returns tempDir
         every { context.getExternalFilesDir(null) } returns null
         

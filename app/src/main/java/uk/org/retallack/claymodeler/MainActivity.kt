@@ -22,6 +22,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var cursorView: uk.org.retallack.claymodeler.renderer.ToolCursorView
     private lateinit var fileManager: uk.org.retallack.claymodeler.file.FileManager
     private lateinit var stlExporter: uk.org.retallack.claymodeler.export.STLExporter
+    private lateinit var settingsStore: SettingsStore
     
     private var lastTouchX = 0f
     private var lastTouchY = 0f
@@ -39,6 +40,10 @@ class MainActivity : AppCompatActivity() {
         
         // Initialize ViewModel
         viewModel = ViewModelProvider(this)[ModelingViewModel::class.java]
+        
+        // Restore saved settings before any UI reads them
+        settingsStore = SettingsStore(this)
+        viewModel.setSymmetryEnabled(settingsStore.symmetryEnabled)
         
         // Initialize permission manager
         permissionManager = PermissionManager(this)
@@ -142,6 +147,7 @@ class MainActivity : AppCompatActivity() {
         btnSymmetry?.text = if (viewModel.isSymmetryEnabled()) "Symmetry: ON" else "Symmetry: OFF"
         btnSymmetry?.setOnClickListener {
             viewModel.toggleSymmetry()
+            settingsStore.symmetryEnabled = viewModel.isSymmetryEnabled()
             btnSymmetry.text = if (viewModel.isSymmetryEnabled()) "Symmetry: ON" else "Symmetry: OFF"
         }
         
@@ -453,15 +459,21 @@ class MainActivity : AppCompatActivity() {
         }
     }
     
-    private fun showNewDialog() {
+    private fun confirmDiscardChanges(title: String, message: String, positiveLabel: String, onConfirm: () -> Unit) {
         android.app.AlertDialog.Builder(this)
-            .setTitle("New Model")
-            .setMessage("Create a new model? Unsaved changes will be lost.")
-            .setPositiveButton("Create") { _, _ ->
-                viewModel.createNewModel()
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton(positiveLabel) { _, _ ->
+                onConfirm()
             }
             .setNegativeButton("Cancel", null)
             .show()
+    }
+
+    private fun showNewDialog() {
+        confirmDiscardChanges("New Model", "Create a new model? Unsaved changes will be lost.", "Create") {
+            viewModel.createNewModel()
+        }
     }
     
     private fun showSaveDialog() {
@@ -479,25 +491,35 @@ class MainActivity : AppCompatActivity() {
     private fun showLoadDialog() {
         val files = fileManager.listFiles()
         uk.org.retallack.claymodeler.ui.LoadDialog(this, files) { filename ->
-            try {
-                val model = fileManager.load(filename)
-                viewModel.model.value?.let { currentModel ->
-                    currentModel.vertices.clear()
-                    currentModel.faces.clear()
-                    currentModel.normals.clear()
-                    currentModel.vertices.addAll(model.vertices)
-                    currentModel.faces.addAll(model.faces)
-                    currentModel.normals.addAll(model.normals)
-                    
-                    glSurfaceView.queueEvent {
-                        renderer.setModel(currentModel)
-                    }
-                }
-                android.widget.Toast.makeText(this, "Loaded: $filename", android.widget.Toast.LENGTH_SHORT).show()
-            } catch (e: Exception) {
-                android.widget.Toast.makeText(this, "Load failed: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
+            confirmDiscardChanges(
+                "Load Model",
+                "Load \"$filename\"? Unsaved changes will be lost.",
+                "Load"
+            ) {
+                loadSavedModel(filename)
             }
         }.show()
+    }
+
+    private fun loadSavedModel(filename: String) {
+        try {
+            val model = fileManager.load(filename)
+            viewModel.model.value?.let { currentModel ->
+                currentModel.vertices.clear()
+                currentModel.faces.clear()
+                currentModel.normals.clear()
+                currentModel.vertices.addAll(model.vertices)
+                currentModel.faces.addAll(model.faces)
+                currentModel.normals.addAll(model.normals)
+
+                glSurfaceView.queueEvent {
+                    renderer.setModel(currentModel)
+                }
+            }
+            android.widget.Toast.makeText(this, "Loaded: $filename", android.widget.Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            android.widget.Toast.makeText(this, "Load failed: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
+        }
     }
     
     
@@ -511,27 +533,37 @@ class MainActivity : AppCompatActivity() {
         }
         
         uk.org.retallack.claymodeler.ui.ExampleBrowserDialog(this, examples) { filename ->
-            val model = exampleManager.loadExample(filename)
-            if (model != null) {
-                viewModel.model.value?.let { currentModel ->
-                    currentModel.vertices.clear()
-                    currentModel.faces.clear()
-                    currentModel.normals.clear()
-                    currentModel.vertices.addAll(model.vertices)
-                    currentModel.faces.addAll(model.faces)
-                    currentModel.normals.addAll(model.normals)
-                    currentModel.lightPosition = model.lightPosition
-                    currentModel.lightIntensity = model.lightIntensity
-                    
-                    glSurfaceView.queueEvent {
-                        renderer.setModel(currentModel)
-                    }
-                }
-                android.widget.Toast.makeText(this, "Loaded example: $filename", android.widget.Toast.LENGTH_SHORT).show()
-            } else {
-                android.widget.Toast.makeText(this, "Failed to load example", android.widget.Toast.LENGTH_SHORT).show()
+            confirmDiscardChanges(
+                "Load Example",
+                "Load \"$filename\"? Unsaved changes will be lost.",
+                "Load"
+            ) {
+                loadExample(exampleManager, filename)
             }
         }.show()
+    }
+
+    private fun loadExample(exampleManager: uk.org.retallack.claymodeler.examples.ExampleManager, filename: String) {
+        val model = exampleManager.loadExample(filename)
+        if (model != null) {
+            viewModel.model.value?.let { currentModel ->
+                currentModel.vertices.clear()
+                currentModel.faces.clear()
+                currentModel.normals.clear()
+                currentModel.vertices.addAll(model.vertices)
+                currentModel.faces.addAll(model.faces)
+                currentModel.normals.addAll(model.normals)
+                currentModel.lightPosition = model.lightPosition
+                currentModel.lightIntensity = model.lightIntensity
+                
+                glSurfaceView.queueEvent {
+                    renderer.setModel(currentModel)
+                }
+            }
+            android.widget.Toast.makeText(this, "Loaded example: $filename", android.widget.Toast.LENGTH_SHORT).show()
+        } else {
+            android.widget.Toast.makeText(this, "Failed to load example", android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
     
     private fun checkForAutosave() {

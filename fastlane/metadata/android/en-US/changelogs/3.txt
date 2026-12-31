@@ -1,0 +1,1 @@
+Fixed the symmetry setting resetting to ON after a restart, and added a warning before loading an example or saved model when there are unsaved changes.

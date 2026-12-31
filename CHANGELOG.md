@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-31
+
+### Fixed
+- Symmetry setting now stays saved after the app restarts
+- Examples and Load now warn before replacing unsaved work
+
 ## [1.1.0] - 2026-07-17
 
 ### Changed
